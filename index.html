@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>성포고등학교 시티투어 보고서</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@400;600;800&display=swap');
+        
+        :root {
+            --primary-grad: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            --glass-bg: rgba(255, 255, 255, 0.95);
+        }
+
+        body { 
+            font-family: 'Pretendard', sans-serif; 
+            background: #f8fafc;
+            background-image: radial-gradient(#e2e8f0 1px, transparent 1px);
+            background-size: 24px 24px;
+            scroll-behavior: smooth;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            box-shadow: 0 15px 50px -12px rgba(0, 0, 0, 0.08);
+            border-radius: 2.5rem;
+        }
+
+        .gradient-text {
+            background: var(--primary-grad);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .btn-gradient {
+            background: var(--primary-grad);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Map UI */
+        .map-dot { cursor: pointer; }
+        .map-dot circle { transition: all 0.4s; stroke: white; stroke-width: 2; }
+        .map-dot text { 
+            font-size: 16px; 
+            font-weight: 800; 
+            fill: #475569; 
+            pointer-events: none;
+            dominant-baseline: central;
+            text-anchor: middle;
+            transition: all 0.3s;
+        }
+        .map-dot:hover text { fill: #4f46e5; font-size: 18px; }
+        .visited circle { fill: #22c55e !important; }
+
+        /* Photo Upload */
+        .photo-zone {
+            background-image: url("data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg'%3e%3crect width='100%25' height='100%25' fill='none' rx='20' ry='20' stroke='%23CBD5E1' stroke-width='2' stroke-dasharray='10%2c 15' stroke-dashoffset='0' stroke-linecap='square'/%3e%3c/svg%3e");
+            border-radius: 1.5rem;
+        }
+
+        /* Modal styling for QR */
+        #qrModal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade { animation: fadeIn 0.6s ease-out forwards; }
+        
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white; padding: 0; }
+            .glass-card { border: none; box-shadow: none; border-radius: 0; padding: 0; }
+            #submissionView { margin-top: 0 !important; }
+        }
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <header class="no-print sticky top-0 z-[100] bg-white/70 backdrop-blur-xl border-b border-slate-100 px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center space-x-2">
+            <div class="w-10 h-10 bg-indigo-600 rounded-2xl flex items-center justify-center text-white shadow-xl rotate-3">
+                <i class="fas fa-map-location-dot text-lg"></i>
+            </div>
+            <div>
+                <h1 class="text-lg font-black tracking-tighter leading-none uppercase">Seoul <span class="text-indigo-600">Docent</span></h1>
+                <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1 italic">Mobile Edition</p>
+            </div>
+        </div>
+        <button onclick="toggleQRModal()" class="w-10 h-10 bg-slate-100 text-slate-600 rounded-xl flex items-center justify-center hover:bg-indigo-50 hover:text-indigo-600 transition-all">
+            <i class="fas fa-qrcode"></i>
+        </button>
+    </header>
+
+    <main id="editorView" class="max-w-md mx-auto p-6 space-y-12 pb-40">
+        
+        <!-- Header Info -->
+        <section class="animate-fade no-print">
+            <div class="flex items-center space-x-2 mb-4">
+                <span class="bg-indigo-50 text-indigo-600 text-[10px] font-black px-3 py-1 rounded-full border border-indigo-100">성포고등학교</span>
+                <span class="bg-slate-100 text-slate-500 text-[10px] font-black px-3 py-1 rounded-full">1학년 9반</span>
+            </div>
+            <h2 class="text-3xl font-black text-slate-900 leading-[1.15] tracking-tight">
+                성포고등학교 1학년 9반<br><span class="gradient-text">시티투어 체험활동 보고서</span>
+            </h2>
+        </section>
+
+        <section class="glass-card p-8 animate-fade no-print" style="animation-delay: 0.1s">
+            <div class="space-y-6">
+                <div class="grid grid-cols-2 gap-5">
+                    <div class="relative">
+                        <input type="text" id="studentId" placeholder=" " class="peer w-full bg-transparent border-0 border-b-2 border-slate-200 p-2 text-sm font-bold focus:border-indigo-500 transition-colors pt-6 outline-none">
+                        <label class="absolute left-0 top-1 text-[10px] font-black text-slate-400 uppercase tracking-widest transition-all peer-placeholder-shown:top-4 peer-placeholder-shown:text-sm peer-focus:top-1">학번</label>
+                    </div>
+                    <div class="relative">
+                        <input type="text" id="studentName" placeholder=" " class="peer w-full bg-transparent border-0 border-b-2 border-slate-200 p-2 text-sm font-bold focus:border-indigo-500 transition-colors pt-6 outline-none">
+                        <label class="absolute left-0 top-1 text-[10px] font-black text-slate-400 uppercase tracking-widest transition-all peer-placeholder-shown:top-4 peer-placeholder-shown:text-sm peer-focus:top-1">이름</label>
+                    </div>
+                </div>
+                <div class="relative">
+                    <input type="date" id="tourDate" class="peer w-full bg-transparent border-0 border-b-2 border-slate-200 p-2 text-sm font-bold focus:border-indigo-500 transition-colors pt-6 outline-none">
+                    <label class="absolute left-0 top-1 text-[10px] font-black text-slate-400 uppercase tracking-widest">체험 일자</label>
+                </div>
+            </div>
+        </section>
+
+        <!-- Map Section -->
+        <section class="animate-fade no-print" style="animation-delay: 0.2s">
+            <div class="flex items-end justify-between mb-6 px-1">
+                <div>
+                    <h3 class="text-xl font-black text-slate-900">노선도 탐색</h3>
+                    <p class="text-[10px] font-bold text-slate-400 uppercase mt-1.5 tracking-wider italic">Route Map Exploration</p>
+                </div>
+            </div>
+            
+            <div class="map-container glass-card p-6">
+                <svg class="w-full h-auto" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M50,100 C50,40 180,20 180,60 C180,100 320,60 320,120 C320,180 350,220 300,280 C250,340 180,340 150,300 C120,260 60,260 60,200 Z" fill="none" stroke="#6366f1" stroke-width="3" stroke-dasharray="10 5" />
+                    
+                    <g class="map-dot" id="node-광화문" onclick="addSpecificLocation('광화문')">
+                        <circle cx="50" cy="100" r="10" fill="#6366f1" />
+                        <text x="50" y="75">광화문</text>
+                    </g>
+                    <g class="map-dot" id="node-경복궁" onclick="addSpecificLocation('경복궁')">
+                        <circle cx="110" cy="60" r="8" fill="#6366f1" />
+                        <text x="110" y="35">경복궁</text>
+                    </g>
+                    <g class="map-dot" id="node-청와대" onclick="addSpecificLocation('청와대')">
+                        <circle cx="170" cy="45" r="8" fill="#6366f1" />
+                        <text x="170" y="20">청와대</text>
+                    </g>
+                    <g class="map-dot" id="node-인사동" onclick="addSpecificLocation('인사동')">
+                        <circle cx="215" cy="55" r="8" fill="#6366f1" />
+                        <text x="215" y="30">인사동</text>
+                    </g>
+                    <g class="map-dot" id="node-창덕궁" onclick="addSpecificLocation('창덕궁')">
+                        <circle cx="260" cy="75" r="8" fill="#6366f1" />
+                        <text x="260" y="50">창덕궁</text>
+                    </g>
+                    <g class="map-dot" id="node-창경궁" onclick="addSpecificLocation('창경궁')">
+                        <circle cx="305" cy="115" r="8" fill="#6366f1" />
+                        <text x="305" y="90">창경궁</text>
+                    </g>
+                    <g class="map-dot" id="node-대학로" onclick="addSpecificLocation('대학로')">
+                        <circle cx="330" cy="180" r="8" fill="#6366f1" />
+                        <text x="330" y="155">대학로</text>
+                    </g>
+                    <g class="map-dot" id="node-DDP" onclick="addSpecificLocation('동대문디자인플라자')">
+                        <circle cx="300" cy="270" r="8" fill="#6366f1" />
+                        <text x="300" y="245">DDP</text>
+                    </g>
+                    <g class="map-dot" id="node-남산타워" onclick="addSpecificLocation('남산타워')">
+                        <circle cx="180" cy="325" r="10" fill="#6366f1" />
+                        <text x="180" y="300">남산타워</text>
+                    </g>
+                    <g class="map-dot" id="node-명동" onclick="addSpecificLocation('명동')">
+                        <circle cx="80" cy="260" r="8" fill="#6366f1" />
+                        <text x="80" y="235">명동</text>
+                    </g>
+                </svg>
+            </div>
+        </section>
+
+        <!-- Dynamic Activity Cards -->
+        <section id="cardsList" class="space-y-12 no-print">
+            <!-- Cards injected via JS -->
+        </section>
+
+        <section class="animate-fade no-print" style="animation-delay: 0.3s">
+            <div class="bg-slate-900 rounded-[3.5rem] p-10 text-center space-y-6 shadow-2xl relative overflow-hidden">
+                <h3 class="text-2xl font-black text-white">종합 체험 소감</h3>
+                <textarea id="finalReflection" placeholder="오늘의 탐방이 나에게 준 가장 큰 영감은 무엇인가요?" class="w-full bg-white/5 border-2 border-white/10 rounded-[2.5rem] p-7 text-sm text-white h-56 resize-none focus:border-indigo-500/50 transition-all outline-none leading-relaxed"></textarea>
+                
+                <div class="pt-4">
+                    <button onclick="submitReport()" class="w-full btn-gradient text-white py-5 rounded-[2rem] text-lg font-black shadow-xl shadow-indigo-900/20 flex items-center justify-center space-x-3 hover:scale-[1.02] active:scale-[0.98] transition-transform">
+                        <span>보고서 생성</span>
+                        <i class="fas fa-check-circle"></i>
+                    </button>
+                    <p class="text-slate-500 text-[10px] mt-4 font-bold uppercase tracking-widest opacity-60 italic">버튼을 누르면 하단에 인쇄용 보고서가 나타납니다</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="submissionView" class="hidden animate-fade mt-20">
+            <div class="bg-white rounded-[2.5rem] p-10 shadow-2xl border-4 border-double border-slate-200" id="printArea">
+                <header class="text-center mb-10 border-b-2 border-slate-900 pb-8">
+                    <h1 class="text-3xl font-black tracking-tight text-slate-900 mb-2 uppercase">현장체험학습 결과보고서</h1>
+                    <p class="text-slate-500 font-bold">성포고등학교 1학년 9반 시티투어 체험활동</p>
+                </header>
+
+                <div class="space-y-10">
+                    <table class="w-full border-collapse border border-slate-800 text-sm">
+                        <tr>
+                            <th class="border border-slate-800 bg-slate-50 p-4 w-24 font-bold">학번</th>
+                            <td id="view-studentId" class="border border-slate-800 p-4 font-medium text-center"></td>
+                            <th class="border border-slate-800 bg-slate-50 p-4 w-24 font-bold">성명</th>
+                            <td id="view-studentName" class="border border-slate-800 p-4 font-medium text-center"></td>
+                        </tr>
+                        <tr>
+                            <th class="border border-slate-800 bg-slate-50 p-4 font-bold">체험일자</th>
+                            <td id="view-tourDate" colspan="3" class="border border-slate-800 p-4 font-medium italic"></td>
+                        </tr>
+                    </table>
+
+                    <div id="view-activities" class="space-y-16"></div>
+
+                    <div class="border-t-4 border-double border-slate-200 pt-10">
+                        <h3 class="font-black text-xl text-slate-900 mb-6 flex items-center">
+                            <i class="fas fa-pen-nib mr-3 text-indigo-600"></i>
+                            종합 체험 소감
+                        </h3>
+                        <div id="view-finalReflection" class="bg-slate-50 rounded-3xl p-8 text-sm leading-relaxed text-slate-700 whitespace-pre-wrap italic shadow-inner"></div>
+                    </div>
+
+                    <div class="text-center pt-20 pb-10 space-y-4">
+                        <p class="text-sm font-bold text-slate-400" id="currentDateDisplay"></p>
+                        <p class="text-xl font-black text-slate-900">위와 같이 체험학습 보고서를 제출합니다.</p>
+                        <p class="text-md font-bold text-slate-900 pt-6">제출인: <span id="view-studentNameFooter"></span> (인)</p>
+                    </div>
+                </div>
+
+                <!-- Submission Controls -->
+                <div class="no-print flex flex-col space-y-4 mt-10 pt-10 border-t border-slate-100">
+                    <div class="flex space-x-4">
+                        <button onclick="backToEdit()" class="flex-1 bg-slate-100 text-slate-600 py-5 rounded-[2rem] font-black text-sm hover:bg-slate-200 transition-colors uppercase">
+                            수정하기
+                        </button>
+                        <button onclick="prepareSubmit()" class="flex-[2] btn-gradient text-white py-5 rounded-[2rem] font-black text-sm shadow-xl flex items-center justify-center space-x-2 uppercase">
+                            <i class="fas fa-file-pdf"></i>
+                            <span>PDF 저장 / 인쇄</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="qrModal" onclick="toggleQRModal()">
+        <div class="bg-white p-10 rounded-[3rem] text-center space-y-6 shadow-2xl max-w-[320px] w-full mx-4" onclick="event.stopPropagation()">
+            <h3 class="text-2xl font-black tracking-tight">보고서 도구 공유</h3>
+            <div id="qrcode" class="flex justify-center p-4 bg-slate-50 rounded-3xl border-2 border-slate-100"></div>
+            <p class="text-xs text-slate-500 font-medium leading-relaxed">
+                이 QR코드를 스캔하면 현재 모바일 페이지로<br>접속하여 보고서를 작성할 수 있습니다.
+            </p>
+            <button onclick="toggleQRModal()" class="w-full bg-slate-900 text-white py-4 rounded-2xl font-bold hover:bg-slate-800 transition-colors">
+                닫기
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const LANDMARK_DATA = {
+            "광화문": {
+                items: [
+                    { title: "광화문 일대", img: "https://images.unsplash.com/photo-1610444391624-9f79e86a51cc?auto=format&fit=crop&q=80&w=800", text: `광화문은 조선의 법궁인 경복궁의 정문으로, 우리 민족의 역사적 굴곡을 함께해 온 상징적인 건축물입니다. 최근 복원된 월대는 국왕이 백성과 소통하던 넓은 무대와 같은 공간으로, 단순히 문 앞에 놓인 계단 이상의 정치적, 상징적 의미를 지닙니다.` }
+                ]
+            },
+            "경복궁": {
+                items: [
+                    { title: "국립민속박물관", img: "https://images.unsplash.com/photo-1590603740183-980e7f6920eb?auto=format&fit=crop&q=80&w=800", text: `[박물관 개요]\n경복궁 내 자리한 국립민속박물관은 우리 선조들의 일상 생활사를 한눈에 볼 수 있는 살아있는 교육의 장입니다.` }
+                ]
+            },
+            "청와대": { items: [{ title: "청와대 본관", img: "https://images.unsplash.com/photo-1621252179027-94459d278660?auto=format&fit=crop&q=80&w=800", text: `대한민국 대통령의 집무실로 사용되던 곳으로, 15만 개의 청기와가 지붕을 덮고 있는 한국적 건축 양식의 정수입니다.` }] },
+            "인사동": { items: [{ title: "북촌한옥마을", img: "https://images.unsplash.com/photo-1548115184-bc6544d06a58?auto=format&fit=crop&q=80&w=800", text: `조선 시대 고위 관료들의 거주지로, 기와지붕이 그리는 아름다운 능선을 통해 서울의 과거와 현재를 잇는 살아있는 마을입니다.` }] },
+            "창덕궁": { items: [{ title: "창덕궁과 후원", img: "https://images.unsplash.com/photo-1563294314-e069df9c8b74?auto=format&fit=crop&q=80&w=800", text: `유네스코 세계문화유산으로, 자연 지형을 훼손하지 않고 전각을 배치한 조선 궁궐 건축의 백미입니다.` }] },
+            "창경궁": { items: [{ title: "창경궁 명정전", img: "https://placehold.co/800x600/f1f5f9/475569?text=Changgyeonggung", text: `현존하는 가장 오래된 정전인 명정전을 보유하고 있으며 아픈 역사를 딛고 복원된 아름다운 공간입니다.` }] },
+            "대학로": { items: [{ title: "마로니에공원", img: "https://placehold.co/800x600/f1f5f9/475569?text=Daehakro", text: `젊음과 예술의 거리 대학로의 중심이며, 수많은 소극장이 어우러진 한국 현대 문화 예술의 산실입니다.` }] },
+            "동대문디자인플라자": { items: [{ title: "DDP", img: "https://images.unsplash.com/photo-1549421263-5ec394a5ad4c?auto=format&fit=crop&q=80&w=800", text: `자하 하디드가 설계한 세계 최대의 비정형 건축물로, 서울의 혁신을 상징하는 디자인 메카입니다.` }] },
+            "남산타워": { items: [{ title: "N서울타워", img: "https://images.unsplash.com/photo-1578339830239-0820790434b1?auto=format&fit=crop&q=80&w=800", text: `서울의 가장 높은 곳에서 파노라마 뷰를 제공하는 랜드마크입니다.` }] },
+            "명동": { items: [{ title: "명동성당", img: "https://placehold.co/800x600/f1f5f9/475569?text=Myeongdong", text: `한국 천주교의 성지인 명동성당은 고딕 양식의 정수를 보여주는 건축적 가치가 높은 장소입니다.` }] }
+        };
+
+        const activeLocations = new Set();
+        let qrcodeInstance = null;
+
+        function toggleQRModal() {
+            const modal = document.getElementById('qrModal');
+            if (modal.style.display === 'flex') {
+                modal.style.display = 'none';
+            } else {
+                modal.style.display = 'flex';
+                if (!qrcodeInstance) {
+                    qrcodeInstance = new QRCode(document.getElementById("qrcode"), {
+                        text: window.location.href,
+                        width: 180,
+                        height: 180,
+                        colorDark : "#000000",
+                        colorLight : "#ffffff",
+                        correctLevel : QRCode.CorrectLevel.H
+                    });
+                }
+            }
+        }
+
+        function addSpecificLocation(name) {
+            const container = document.getElementById('cardsList');
+            const node = document.getElementById(`node-${name}`);
+            const existingCard = document.getElementById(`card-${name}`);
+
+            if (existingCard) {
+                if (existingCard.classList.contains('hidden')) {
+                    existingCard.classList.remove('hidden');
+                    if (node) node.classList.add('visited');
+                    existingCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                } else {
+                    existingCard.classList.add('hidden');
+                    if (node) node.classList.remove('visited');
+                }
+                return;
+            }
+
+            activeLocations.add(name);
+            if (node) node.classList.add('visited');
+
+            const data = LANDMARK_DATA[name];
+            const card = document.createElement('div');
+            card.id = `card-${name}`;
+            card.className = 'activity-card glass-card p-8 space-y-8 animate-fade';
+
+            let itemsHtml = '';
+            data.items.forEach((item, idx) => {
+                itemsHtml += `
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h4 class="text-xl font-black text-slate-800">${item.title}</h4>
+                        </div>
+                        <div class="rounded-3xl overflow-hidden shadow-lg border border-slate-100">
+                            <img src="${item.img}" class="w-full h-56 object-cover" alt="${item.title}">
+                        </div>
+                        <p class="text-sm leading-relaxed text-slate-600 font-medium whitespace-pre-wrap">${item.text}</p>
+                    </div>
+                `;
+            });
+
+            card.innerHTML = `
+                <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                    <div class="flex items-center space-x-3">
+                        <span class="w-3 h-3 bg-indigo-500 rounded-full"></span>
+                        <h3 class="text-2xl font-black text-indigo-900">${name}</h3>
+                    </div>
+                    <button onclick="toggleCardVisibility('${name}')" class="text-slate-300 hover:text-red-500 transition-colors no-print">
+                        <i class="fas fa-circle-xmark text-2xl"></i>
+                    </button>
+                </div>
+                <div class="space-y-12">${itemsHtml}</div>
+                <div class="pt-10 mt-10 border-t-2 border-slate-100 no-print">
+                    <div class="space-y-6">
+                        <div class="space-y-2">
+                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest">관찰 내용</label>
+                            <textarea class="obs-era w-full bg-slate-50 rounded-2xl p-5 text-sm font-medium h-32 focus:bg-white border-2 border-transparent focus:border-indigo-100 outline-none transition-all" placeholder="도슨트 해설을 참고하여 기록하세요..."></textarea>
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest">탐방 소감</label>
+                            <textarea class="obs-feel w-full bg-slate-50 rounded-2xl p-5 text-sm font-medium h-32 focus:bg-white border-2 border-transparent focus:border-indigo-100 outline-none transition-all" placeholder="이 장소에서 무엇을 느꼈나요?"></textarea>
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest">현장 사진</label>
+                            <div class="photo-zone h-48 relative flex flex-col items-center justify-center bg-slate-50 overflow-hidden">
+                                <input type="file" accept="image/*" class="absolute inset-0 opacity-0 cursor-pointer z-10" onchange="previewImg(this)">
+                                <div class="text-center pointer-events-none">
+                                    <i class="fas fa-camera text-slate-300 text-3xl mb-2"></i>
+                                    <p class="text-[10px] font-bold text-slate-400 uppercase">사진 업로드</p>
+                                </div>
+                                <img class="hidden absolute inset-0 w-full h-full object-cover">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.appendChild(card);
+            card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function toggleCardVisibility(name) {
+            const card = document.getElementById(`card-${name}`);
+            const node = document.getElementById(`node-${name}`);
+            if (card) {
+                card.classList.add('hidden');
+                if (node) node.classList.remove('visited');
+            }
+        }
+
+        function previewImg(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    const img = input.parentElement.querySelector('img');
+                    img.src = e.target.result;
+                    img.classList.remove('hidden');
+                    input.parentElement.querySelector('div').classList.add('hidden');
+                }
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function submitReport() {
+            const sid = document.getElementById('studentId').value;
+            const name = document.getElementById('studentName').value;
+            const date = document.getElementById('tourDate').value;
+            const finalRef = document.getElementById('finalReflection').value;
+
+            if (!sid || !name) {
+                const msg = document.createElement('div');
+                msg.innerHTML = `<div class="fixed top-20 left-1/2 -translate-x-1/2 z-[200] bg-red-600 text-white px-6 py-3 rounded-full font-bold shadow-xl animate-bounce">학번과 이름을 입력해주세요!</div>`;
+                document.body.appendChild(msg);
+                setTimeout(() => msg.remove(), 2000);
+                return;
+            }
+
+            document.getElementById('view-studentId').innerText = sid;
+            document.getElementById('view-studentName').innerText = name;
+            document.getElementById('view-studentNameFooter').innerText = name;
+            document.getElementById('view-tourDate').innerText = date || "일자 미정";
+            document.getElementById('view-finalReflection').innerText = finalRef || "소감 내용 없음";
+            document.getElementById('currentDateDisplay').innerText = new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
+
+            const viewList = document.getElementById('view-activities');
+            viewList.innerHTML = '';
+            
+            document.querySelectorAll('.activity-card').forEach(card => {
+                if (!card.classList.contains('hidden')) {
+                    const locName = card.querySelector('h3').innerText;
+                    const era = card.querySelector('.obs-era').value || "내용 미기입";
+                    const feel = card.querySelector('.obs-feel').value || "내용 미기입";
+                    const imgSrc = card.querySelector('img').src;
+                    const hasImg = !card.querySelector('img').classList.contains('hidden');
+
+                    const item = document.createElement('div');
+                    item.className = 'border-l-4 border-indigo-500 pl-6 space-y-4';
+                    item.innerHTML = `
+                        <h4 class="text-xl font-black text-indigo-900">${locName} 탐방</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="space-y-3">
+                                <div><p class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">관찰 내용</p><p class="text-sm text-slate-700">${era}</p></div>
+                                <div><p class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">나의 생각</p><p class="text-sm text-slate-700 font-bold">${feel}</p></div>
+                            </div>
+                            ${hasImg ? `<div class="rounded-xl overflow-hidden border border-slate-200"><img src="${imgSrc}" class="w-full h-32 object-cover"></div>` : ''}
+                        </div>
+                    `;
+                    viewList.appendChild(item);
+                }
+            });
+
+            document.getElementById('submissionView').classList.remove('hidden');
+            document.getElementById('submissionView').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function prepareSubmit() {
+            const sid = document.getElementById('studentId').value;
+            const name = document.getElementById('studentName').value;
+            const originalTitle = document.title;
+            document.title = `${sid}_${name}_서울시티투어보고서`;
+            window.print();
+            document.title = originalTitle;
+        }
+
+        function backToEdit() {
+            document.getElementById('editorView').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        window.onload = function() {
+            document.getElementById('tourDate').valueAsDate = new Date();
+            addSpecificLocation('광화문');
+            window.scrollTo(0, 0);
+        };
+    </script>
+</body>
+</html>
